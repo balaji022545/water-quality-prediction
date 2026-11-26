@@ -1,0 +1,59 @@
+{
+    "model": "ExtraTreesClassifier",
+    "threshold": 0.4,
+    "test_samples": 656,
+    "class_0_samples": 400,
+    "class_1_samples": 256,
+    "metrics_at_0_40": {
+        "accuracy": 0.625,
+        "balanced_accuracy": 0.60671875,
+        "roc_auc": 0.6612695312500001,
+        "pr_auc": 0.5972153509681535,
+        "class_1_recall": 0.5234375,
+        "class_1_precision": 0.5193798449612403,
+        "class_1_f1": 0.5214007782101168,
+        "class_0_recall": 0.69,
+        "class_0_precision": 0.6934673366834171,
+        "class_0_f1": 0.6917293233082706,
+        "confusion_matrix": {
+            "tn": 276,
+            "fp": 124,
+            "fn": 122,
+            "tp": 134
+        }
+    },
+    "metrics_at_0_50": {
+        "accuracy": 0.6798780487804879,
+        "balanced_accuracy": 0.606015625,
+        "class_1_recall": 0.26953125,
+        "class_1_precision": 0.75,
+        "class_1_f1": 0.39655172413793105,
+        "class_0_recall": 0.9425,
+        "class_0_precision": 0.6684397163120568,
+        "class_0_f1": 0.7821576763485477,
+        "confusion_matrix": {
+            "tn": 377,
+            "fp": 23,
+            "fn": 187,
+            "tp": 69
+        }
+    },
+    "historical_rf_comparison": {
+        "model": "Tuned Random Forest (Historical Baseline)",
+        "threshold": 0.4,
+        "accuracy": 0.6296,
+        "balanced_accuracy": 0.607,
+        "class_0_recall": 0.71,
+        "class_0_precision": 0.691,
+        "class_0_f1": 0.7004,
+        "class_1_recall": 0.5039,
+        "class_1_precision": 0.5265,
+        "class_1_f1": 0.515,
+        "roc_auc": 0.6603,
+        "pr_auc": 0.575,
+        "tn": 284,
+        "fp": 116,
+        "fn": 127,
+        "tp": 129
+    }
+}

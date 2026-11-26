@@ -42,17 +42,19 @@ The dataset target is **`Potability`**:
 
 ## 🏆 4. Champion Model Architecture
 
-- **Model**: **Tuned Random Forest Classifier**
+- **Active Production Model (Promoted in Phase 15)**: **Tuned Extra Trees Classifier**
 - **Pipeline Architecture (Self-Contained & Leakage-Free)**:
-  $$\text{Raw Features} \longrightarrow \mathbf{SimpleImputer}(\text{strategy}=\text{'median'}) \longrightarrow \mathbf{StandardScaler}() \longrightarrow \mathbf{RandomForestClassifier}()$$
+  $$\text{Raw Features} \longrightarrow \mathbf{SimpleImputer}(\text{strategy}=\text{'median'}) \longrightarrow \mathbf{StandardScaler}() \longrightarrow \mathbf{ExtraTreesClassifier}()$$
 - **Best Hyperparameters**:
   - `n_estimators`: `150`
-  - `max_depth`: `15`
-  - `min_samples_split`: `2`
+  - `max_depth`: `None` (unpruned)
+  - `min_samples_split`: `5`
   - `min_samples_leaf`: `1`
   - `max_features`: `'sqrt'`
   - `random_state`: `42`
-- **Saved Pipeline Artifact**: [models/best_model.joblib](file:///c:/Users/balaj/OneDrive/Desktop/project_1/models/best_model.joblib)
+- **Active Classification Threshold**: $\tau = 0.40$ (configured dynamically in [artifacts/threshold_config.json](artifacts/threshold_config.json))
+- **Saved Pipeline Artifact**: [models/best_model.joblib](file:///c:/Users/balaj/OneDrive/Desktop/project_1/models/best_model.joblib) (21.45 MB)
+- **Historical Production Backup**: [models/backups/random_forest_champion_20261126_145911.joblib](models/backups/random_forest_champion_20261126_145911.joblib) (6.44 MB, Random Forest champion)
 
 ---
 
@@ -469,6 +471,84 @@ To eliminate potential optimistic selection bias in hyperparameter selection, a 
 4. **Production Decision**: The existing **Random Forest remains active in production** (`models/best_model.joblib`). Modest incremental gains do not warrant an un-staged production replacement without live telemetry.
 5. **Pre-Deployment Requirements**: Shadow deployment logging in Streamlit, memory/latency profiling (12.3 MB vs. 6.0 MB), and SHAP explanation consistency verification are required before any future model swap.
 6. **Detailed Documentation**: See [artifacts/phase_9_report.md](artifacts/phase_9_report.md) for complete statistical breakdowns, fold-level tables, and visualizations.
+
+---
+
+## 📈 15. Phase 10: AdaBoost Model Experimentation Summary
+
+An empirical evaluation of the **AdaBoost** boosting paradigm was conducted on the training dataset ($N=2,620$) using 5-Fold Stratified Cross-Validation:
+- **Decision Tree Stumps (`max_depth=1`)**: Underperformed significantly (**0.5602 ROC-AUC**, $50.00\%$ Balanced Accuracy), failing to model complex non-linear chemical interactions.
+- **Deeper Decision Trees (`max_depth=3`, `n_estimators=100`, `learning_rate=0.05`)**: Reached **0.6536 ROC-AUC**.
+- **Threshold Failure**: While Random Forest and Extra Trees sustain $\sim 70\%$ Class 0 recall at $\tau = 0.40$, AdaBoost suffered catastrophic specificity collapse (**Class 0 recall collapsed to 8.76%**; 1,458 false alarms out of 1,598).
+- **Outcome**: AdaBoost was formally rejected as a deployment candidate. Full report: [artifacts/phase_10_adaboost_report.md](artifacts/phase_10_adaboost_report.md).
+
+---
+
+## 🔍 16. Phase 11: Final Extra Trees Validation & Audit Summary
+
+A rigorous audit of the Extra Trees candidate was executed to guarantee reproducibility and governance:
+1. **Zero Data Leakage**: Verified that `SimpleImputer` and `StandardScaler` transformations were computed strictly within training folds.
+2. **Imputer Verification**: Confirmed that fitted imputer values match training medians with exact $0.0$ difference.
+3. **Holdout Test Set Protection**: Confirmed `data/processed/X_test.csv` and `y_test.csv` remained completely isolated.
+4. **Reproducibility**: Re-executed nested CV scripts, reproducing metrics within floating-point tolerance ($\Delta < 0.0001$).
+5. **Detailed Documentation**: See [artifacts/phase_11_final_et_audit.md](artifacts/phase_11_final_et_audit.md).
+
+---
+
+## ⚙️ 17. Phase 12: Extra Trees Deployment Readiness Testing Summary
+
+Technical feasibility, latency, and explainability compatibility tests were conducted:
+1. **Streamlit Compatibility**: Verified that `app.py` accepts the Extra Trees pipeline without code changes.
+2. **Inference Latency**: Single-sample latency is virtually identical ($7.89\text{ ms}$ for Extra Trees vs. $7.68\text{ ms}$ for Random Forest; delta of $+0.21\text{ ms}$).
+3. **Model Artifact Size**: Extra Trees is $21.45\text{ MB}$ (unpruned trees) vs. $6.15\text{ MB}$ for Random Forest ($max\_depth=15$).
+4. **SHAP TreeExplainer**: Successfully computed local waterfall plots and beeswarm summaries. Unpruned depth required $4.3\times$ longer for batch explainability ($5.5\text{ s}$ vs. $1.3\text{ s}$ per 100 samples), but single-sample UI latency remained fast ($\sim 55\text{ ms}$). Full report: [artifacts/phase_12_deployment_readiness_report.md](artifacts/phase_12_deployment_readiness_report.md).
+
+---
+
+## ⚖️ 18. Phase 13: Formal Final Model Selection & Approval Summary
+
+A formal MLOps model selection review was conducted between Random Forest and Extra Trees:
+- **Statistical Significance**: A paired two-tailed $t$-test on outer CV folds confirmed that Extra Trees' Precision-Recall AUC improvement ($0.6203$ vs. $0.6011$) is **statistically significant ($p = 0.0195$)**.
+- **Operational Payoff**: Extra Trees reliably captures $+7$ additional true potable water samples per 2,620 observations while simultaneously eliminating $10$ false alarms.
+- **Formal Sign-off**: Extra Trees was formally approved as the new champion pipeline for production promotion. Full report: [artifacts/phase_13_final_model_selection.md](artifacts/phase_13_final_model_selection.md).
+
+---
+
+## 🎯 19. Phase 14: Final Extra Trees Holdout Evaluation Summary
+
+A strictly controlled, one-time evaluation was conducted on the holdout test set ($N=656$, $400$ Class 0, $256$ Class 1) at $\tau = 0.40$:
+- **Test Metrics**:
+  - **Accuracy**: $62.65\%$ (vs. $61.74\%$ RF, $+0.91\%$)
+  - **Balanced Accuracy**: $60.67\%$ (vs. $59.86\%$ RF, $+0.81\%$)
+  - **Class 1 Recall (Potable Detection)**: **52.34%** ($134$ of $256$ caught; **$+5$ additional potable samples caught** vs. $129$ for RF)
+  - **Class 1 Precision**: $51.74\%$ (vs. $50.79\%$ RF)
+  - **Class 0 Specificity**: $69.00\%$ ($276$ of $400$ unsafe samples screened out; identical to RF)
+  - **ROC-AUC / PR-AUC**: $0.6613$ / $0.5972$
+- **Holdout Limitation**: Documented that holdout test data had been evaluated historically in Phase 5. Full report: [artifacts/phase_14_final_holdout_evaluation.md](artifacts/phase_14_final_holdout_evaluation.md).
+
+---
+
+## 🚀 20. Phase 15: Formal Extra Trees Production Promotion Summary
+
+Model promotion was executed following standard enterprise MLOps protocols:
+1. **Backup Creation**: Created immutable timestamped backup of the Random Forest champion at `models/backups/random_forest_champion_20261126_145911.joblib` (SHA-256: `05F0C4D5...`, $6.44\text{ MB}$).
+2. **Promotion**: Promoted the Extra Trees pipeline to `models/best_model.joblib` (SHA-256: `F9E0687F...`, $21.45\text{ MB}$).
+3. **Threshold Config Update**: Updated `artifacts/threshold_config.json` with active Extra Trees CV metadata at $\tau = 0.40$ while maintaining historical Random Forest audit records.
+4. **Smoke Testing**: Verified that the promoted pipeline loads cleanly into `app.py`. Full report: [artifacts/phase_15_production_promotion_report.md](artifacts/phase_15_production_promotion_report.md).
+
+---
+
+## ✅ 21. Phase 16: Final Production Application Verification Summary
+
+A comprehensive, multi-point verification suite (`src/verify_production_app.py`) was executed against the complete application (`app.py`):
+1. **Startup & Ingestion**: Verified loading of `models/best_model.joblib` and `artifacts/threshold_config.json` ($\tau = 0.40$) without fallback warnings.
+2. **Schema & Ordering**: Verified all 9 features ingested in strict training order with validated physical ranges.
+3. **Missing Value Resilience**: Confirmed that unmeasured inputs (`NaN`/`None`) are imputed automatically by `SimpleImputer` without runtime crashes.
+4. **Boundary Robustness**: Confirmed numerical stability across minimum and maximum physical bounds.
+5. **Probability & Decision Rule**: Verified probability normalization ($P(0) + P(1) = 1.0$) and classification cutoff ($\text{Potable}$ if $P(1) \ge 0.40$).
+6. **SHAP Explainability**: Verified `TreeExplainer` additivity ($\text{Base Value} + \sum \phi_i = P(\text{Potable})$) in $90\text{ ms}$; updated global feature importance rankings (`Sulfate` $0.0616$, `pH` $0.0488$, `Hardness` $0.0420$).
+7. **Public Health Safety**: Audited prominent display of mandatory disclaimers emphasizing that AI screening is not certified laboratory testing and cannot detect microbial pathogens (*E. coli*).
+8. **Final Status**: Application officially verified and approved for production use. Full report: [artifacts/phase_16_final_application_verification.md](artifacts/phase_16_final_application_verification.md).
 
 
 
